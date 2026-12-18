@@ -9,7 +9,7 @@ const { once } = require('node:events');
 test('partner API lists published events and returns purchase and ticket contract fields', async t => {
   const dir = fs.mkdtempSync(path.join(__dirname, '.tmp-success-'));
   const dataFile = path.join(dir, 'data', 'db.json');
-  const port = 41000 + Math.floor(Math.random() * 10000);
+  const port = 60000 + Math.floor(Math.random() * 1000);
   const eventId = 'evt_partner_contract';
   const child = spawn(process.execPath, [path.resolve(__dirname, '../server.js')], {
     env: { ...process.env, PORT: String(port), CATRACA_DATA_FILE: dataFile, GATEWAY_FAST_MS: '2000', GATEWAY_SLOW_MS: '5000' },
@@ -70,4 +70,5 @@ test('partner API lists published events and returns purchase and ticket contrac
   assert.deepEqual(ticket.body, { ticketId: purchase.body.ticketId, code: purchase.body.code,
     eventId, status: 'pending', checkedIn: false });
 });
+
 

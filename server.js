@@ -4,6 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { URL } = require('node:url');
 const { generateUniqueCode } = require('./ticket-code');
+const { generateUniqueTicketId } = require('./ticket-id');
 const { ticketStatusLabel } = require('./ticket-status');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -43,7 +44,7 @@ function schedulePayment(ticketId, card) {
   setTimeout(()=>{ const db=read(), t=db.tickets.find(x=>x.id===ticketId); if(!t||t.status!=='pending')return; const e=db.events.find(x=>x.id===t.eventId); if(!e||e.cancelled)return; t.status=approve?'confirmed':'declined'; write(db); }, delay).unref?.();
 }
 function ticketCreate(db,event,buyerEmail,userId,card) {
-  const t={id:id('tkt'),code:generateUniqueCode(db.tickets.map(x=>x.code)),eventId:event.id,buyerEmail,userId,status:'pending',checkedIn:false,priceCents:event.priceCents,createdAt:new Date().toISOString()}; db.tickets.push(t); write(db); schedulePayment(t.id,card); return t;
+  const t={id:generateUniqueTicketId(db.tickets.map(x=>x.id)),code:generateUniqueCode(db.tickets.map(x=>x.code)),eventId:event.id,buyerEmail,userId,status:'pending',checkedIn:false,priceCents:event.priceCents,createdAt:new Date().toISOString()}; db.tickets.push(t); write(db); schedulePayment(t.id,card); return t;
 }
 function eventForm(e={}) { return `<h2>${e.id?'Editar evento':'Novo evento'}</h2><form method="post" action="${e.id?'/events/'+e.id+'/edit':'/events'}"><label>Nome <input name="name" required value="${esc(e.name)}"></label><label>Início <input name="startsAt" type="datetime-local" required value="${e.startsAt?new Date(e.startsAt).toISOString().slice(0,16):''}"></label><label>Local <input name="venue" required value="${esc(e.venue)}"></label><label>Lugares <input name="capacity" type="number" min="1" required value="${e.capacity||1}"></label><label>Preço (R$) <input name="price" type="number" min="0.01" step="0.01" required value="${e.priceCents?(e.priceCents/100).toFixed(2):''}"></label><button>Salvar</button></form>`; }
 async function handle(req,res) {

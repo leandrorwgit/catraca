@@ -1,0 +1,8 @@
+{
+  "name": "catraca-mvp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MVP local de venda e gestão de ingressos",
+  "scripts": {"up": "node scripts/up.js", "down": "node scripts/down.js", "start": "node server.js", "gates": "node --test"},
+  "engines": {"node": ">=20"}
+}

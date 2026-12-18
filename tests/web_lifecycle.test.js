@@ -31,12 +31,23 @@ test('vitrine, parceiro, gestão, check-in e cancelamento compartilham o ciclo d
   assert.equal((await request('POST',`/events/${eventId}/publish`,{cookie:org})).status,302);
   let listed=(await request('GET','/api/partner/events')).json().find(e=>e.id===eventId);assert.equal(listed.availableSeats,2);assert.equal(listed.priceCents,10000);
 
+  const orgB=await login('org-b@example.com','organizador123');
+  const otherEvent=(await request('POST','/events',{cookie:orgB,form:{...fields,name:'Evento de B',capacity:'1',price:'20.00'}}));assert.equal(otherEvent.status,302);
+  const otherId=otherEvent.headers.location.split('/').at(-1);
+  assert.equal((await request('POST',`/events/${otherId}/publish`,{cookie:orgB})).status,302);
+  const foreign=(await request('POST',`/api/partner/events/${otherId}/purchases`,{json:{buyerEmail:'foreign@example.com',cardNumber:'4000000000000001'}})).json();
+  for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,30));if((await request('GET',`/api/partner/tickets/${foreign.ticketId}`)).json().status==='confirmed')break;}
+
   const participant=await login('participante@example.com','participante123');
   const signup=await request('POST','/signup',{form:{name:'Conta de teste',email:'novo-participante@example.com',password:'novo1234'}});assert.equal(signup.status,200);
   assert.equal((await request('POST','/signup',{form:{name:'Duplicado',email:'novo-participante@example.com',password:'novo1234'}})).status,400);
   const newParticipant=await login('novo-participante@example.com','novo1234');
   assert.equal((await request('POST','/logout',{cookie:newParticipant})).status,302);
   assert.equal((await request('GET','/tickets',{cookie:newParticipant})).status,401);
+  const ticketCount=JSON.parse(fs.readFileSync(dataFile,'utf8')).tickets.length;
+  assert.equal((await request('POST',`/events/${eventId}/buy`,{cookie:participant,form:{cardNumber:'123'}})).status,422);
+  assert.equal((await request('POST',`/api/partner/events/${eventId}/purchases`,{json:{buyerEmail:'bad@example.com',cardNumber:'123'}})).status,422);
+  assert.equal(JSON.parse(fs.readFileSync(dataFile,'utf8')).tickets.length,ticketCount,'invalid cards do not create tickets');
   assert.equal((await request('POST',`/events/${eventId}/buy`,{cookie:participant,form:{cardNumber:'4000000000000001'}})).status,302);
   let mine=(await request('GET','/tickets',{cookie:participant})).body;assert.match(mine,/pending/);
   const webCode=mine.match(/<strong>([A-F0-9]{8})<\/strong>/)?.[1];assert.ok(webCode,'ticket code is shown');
@@ -56,6 +67,7 @@ test('vitrine, parceiro, gestão, check-in e cancelamento compartilham o ciclo d
   assert.ok(decodeURIComponent((await check(webCode)).headers.location).includes('Entrada liberada'));
   assert.ok(decodeURIComponent((await check(webCode)).headers.location).includes('Ingresso já utilizado'));
   assert.ok(decodeURIComponent((await check('ZZZZZZZZ')).headers.location).includes('Ingresso inválido para este evento'));
+  assert.ok(decodeURIComponent((await check(foreign.code)).headers.location).includes('Ingresso inválido para este evento'),'ticket from another event is rejected');
   assert.match((await request('GET',`/manage/${eventId}`,{cookie:org})).body,/Check-ins 1/);
 
   assert.equal((await request('POST',`/events/${eventId}/edit`,{cookie:org,form:{...fields,capacity:'4',price:'150.00'}})).status,302);
@@ -72,7 +84,6 @@ test('vitrine, parceiro, gestão, check-in e cancelamento compartilham o ciclo d
   panel=(await request('GET',`/manage/${eventId}`,{cookie:org})).body;
   assert.match(panel,/Confirmados 0/);assert.match(panel,/Pendentes 0/);assert.match(panel,/Check-ins 0/);assert.match(panel,/Vagas disponíveis 0/);assert.match(panel,/Receita R\$ 0,00/);assert.match(panel,/Estornados 3/);
 
-  const orgB=await login('org-b@example.com','organizador123');
   const hidden=await request('GET',`/manage/${eventId}`,{cookie:orgB});assert.equal(hidden.status,404);assert.equal(hidden.body.includes(fields.name),false);
   assert.equal((await request('GET','/organizer',{cookie:orgB})).body.includes(fields.name),false);
   assert.equal((await request('GET',`/manage/${eventId}`)).status,403);

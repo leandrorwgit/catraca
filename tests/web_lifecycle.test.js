@@ -62,7 +62,8 @@ test('vitrine, parceiro, gestão, check-in e cancelamento compartilham o ciclo d
   const third=(await apiBuy('4000000000000001')).json();assert.equal(third.status,'pending');
   for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,30));const status=(await request('GET',`/api/partner/tickets/${third.ticketId}`)).json().status;if(status==='confirmed')break;}
   let panel=(await request('GET',`/manage/${eventId}`,{cookie:org})).body;
-  assert.match(panel,/Confirmados 3/);assert.match(panel,/Receita R\$ 350,00/);assert.match(panel,/Vagas disponíveis 0/);
+  assert.match(panel,/Confirmados 3/);assert.match(panel,/Pendentes 0/);assert.match(panel,/Check-ins 0/);assert.match(panel,/Receita R\$ 350,00/);assert.match(panel,/Vagas disponíveis 0/);assert.match(panel,/Estornados 0/);
+  assert.match((await request('GET','/')).body,/Ingressos esgotados/);
   const check=async(code)=>request('POST',`/events/${eventId}/checkin`,{cookie:org,form:{code}});
   assert.ok(decodeURIComponent((await check(webCode)).headers.location).includes('Entrada liberada'));
   assert.ok(decodeURIComponent((await check(webCode)).headers.location).includes('Ingresso já utilizado'));
@@ -74,11 +75,14 @@ test('vitrine, parceiro, gestão, check-in e cancelamento compartilham o ciclo d
   const pending=(await apiBuy('4000000000000004')).json();assert.equal(pending.status,'pending');
   assert.ok(decodeURIComponent((await check(pending.code)).headers.location).includes('Ingresso não confirmado'));
   assert.equal((await request('POST',`/events/${eventId}/cancel`,{cookie:org})).status,302);
+  assert.equal((await request('GET',`/events/${eventId}/edit`,{cookie:org})).status,404,'cancelled event cannot be edited');
+  assert.equal((await request('POST',`/events/${eventId}/edit`,{cookie:org,form:{...fields,capacity:'5'}})).status,404,'cancelled event rejects edit submissions');
   assert.equal((await request('GET','/api/partner/events')).json().some(e=>e.id===eventId),false);
   assert.equal((await request('POST',`/api/partner/events/${eventId}/purchases`,{json:{buyerEmail:'again@example.com',cardNumber:'4000000000000001'}})).status,404);
   assert.equal((await request('GET',`/api/partner/tickets/${pending.ticketId}`)).json().status,'cancelled');
   assert.equal((await request('GET',`/api/partner/tickets/${second.ticketId}`)).json().status,'refunded');
   assert.ok(decodeURIComponent((await check(webCode)).headers.location).includes('Evento cancelado'));
+  assert.ok(decodeURIComponent((await check('ZZZZZZZZ')).headers.location).includes('Ingresso inválido para este evento'),'invalid-code precedence applies after cancellation');
   await new Promise(r=>setTimeout(r,450));
   assert.equal((await request('GET',`/api/partner/tickets/${pending.ticketId}`)).json().status,'cancelled','late gateway response cannot change cancellation');
   panel=(await request('GET',`/manage/${eventId}`,{cookie:org})).body;

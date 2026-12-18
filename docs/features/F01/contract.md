@@ -12,5 +12,5 @@ Node.js 20+, clone limpo, `npm run up`; seed e contas no README.
 | F01-V03 | Visitante e participante recebem 403 na área organizer; organizador B recebe 404 ao abrir diretamente evento de A e a resposta não expõe dados. | F01-C01; F02-C02 |
 | F01-V04 | Compra web autenticada é vinculada ao participante logado e surge em Meus ingressos. | F03-C01 |
 
-Cross-feature F01→F02/F03 coberta por V03/V04. O seed repetido em restart ainda precisa de teste automatizado.
+Cross-feature F01→F02/F03 coberta por V03/V04. Seed idempotente e credenciais após restart são cobertos em `tests/seed_restart.test.js`.
 

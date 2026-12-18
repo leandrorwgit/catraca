@@ -5,6 +5,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const http = require('node:http');
 const { once } = require('node:events');
+const { ticketStatusLabel } = require('../ticket-status');
 
 test('vitrine, parceiro, gestão, check-in e cancelamento compartilham o ciclo do ticket', async t => {
   const dir=fs.mkdtempSync(path.join(__dirname,'.tmp-web-'));
@@ -49,10 +50,10 @@ test('vitrine, parceiro, gestão, check-in e cancelamento compartilham o ciclo d
   assert.equal((await request('POST',`/api/partner/events/${eventId}/purchases`,{json:{buyerEmail:'bad@example.com',cardNumber:'123'}})).status,422);
   assert.equal(JSON.parse(fs.readFileSync(dataFile,'utf8')).tickets.length,ticketCount,'invalid cards do not create tickets');
   assert.equal((await request('POST',`/events/${eventId}/buy`,{cookie:participant,form:{cardNumber:'4000000000000001'}})).status,302);
-  let mine=(await request('GET','/tickets',{cookie:participant})).body;assert.match(mine,/pending/);
+  let mine=(await request('GET','/tickets',{cookie:participant})).body;assert.match(mine,/pendente/);
   const webCode=mine.match(/<strong>([A-F0-9]{8})<\/strong>/)?.[1];assert.ok(webCode,'ticket code is shown');
-  for(let i=0;i<20&&!mine.includes('confirmed');i++){await new Promise(r=>setTimeout(r,30));mine=(await request('GET','/tickets',{cookie:participant})).body;}
-  assert.match(mine,/confirmed/);
+  for(let i=0;i<20&&!mine.includes('confirmado');i++){await new Promise(r=>setTimeout(r,30));mine=(await request('GET','/tickets',{cookie:participant})).body;}
+  assert.match(mine,/confirmado/);
   const apiBuy=async(card)=>request('POST',`/api/partner/events/${eventId}/purchases`,{json:{buyerEmail:'partner@example.com',cardNumber:card}});
   const second=(await apiBuy('4000000000000001')).json();assert.equal(second.status,'pending');
   for(let i=0;i<20;i++){await new Promise(r=>setTimeout(r,30));const status=(await request('GET',`/api/partner/tickets/${second.ticketId}`)).json().status;if(status==='confirmed')break;}
@@ -92,4 +93,8 @@ test('vitrine, parceiro, gestão, check-in e cancelamento compartilham o ciclo d
   assert.equal((await request('GET','/organizer',{cookie:orgB})).body.includes(fields.name),false);
   assert.equal((await request('GET',`/manage/${eventId}`)).status,403);
   assert.equal((await request('GET',`/manage/${eventId}`,{cookie:participant})).status,403);
+});
+
+test('ticket statuses display Portuguese labels while API values stay stable', () => {
+  assert.deepEqual(['pending','confirmed','declined','cancelled','refunded'].map(ticketStatusLabel), ['pendente','confirmado','recusado','cancelado','estornado']);
 });

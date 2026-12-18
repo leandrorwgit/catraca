@@ -23,6 +23,7 @@ MVP local de venda e operação de ingressos, seguindo o brief do desafio. R01�
 - F03-C01 (R05,R06,R08,R09): compra individual cria ticket pendente com preço e código; gateway confirma/recusa assincronamente, recusa libera vaga e participante vê seus ingressos.
 - F03-C02 (R07): vaga é reservada antes de responder; lotação nunca excede capacidade sob concorrência.
 - F03-C03 (R03,R12): receita soma preço capturado em cada ticket confirmado.
+- F03-C04 (R09): IDs e códigos de ingresso não colidem; a interface mostra rótulos em português e a API mantém os valores de status definidos no contrato.
 - F04-C01 (R02): API lista apenas publicados não cancelados e disponíveis.
 - F04-C02 (R06,R07): API valida chave e entrada com códigos HTTP/erros do contrato; compra ocupa a mesma capacidade que a vitrine. Cross-feature F02→F04 e F03→F04.
 - F04-C03 (R09): consulta por ticket retorna status/código/check-in, incluindo venda da vitrine.

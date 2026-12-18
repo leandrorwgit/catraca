@@ -27,6 +27,8 @@ test('vitrine, parceiro, gestão, check-in e cancelamento compartilham o ciclo d
   const yesterday=new Date(Date.now()-86400000), past=`${yesterday.getFullYear()}-${pad(yesterday.getMonth()+1)}-${pad(yesterday.getDate())}T${pad(yesterday.getHours())}:${pad(yesterday.getMinutes())}`;
   assert.equal((await request('POST','/events',{cookie:org,form:{...fields,name:'Evento no passado',startsAt:past}})).status,422,'past event start is rejected');
   const created=await request('POST','/events',{cookie:org,form:fields});assert.equal(created.status,302);const eventId=created.headers.location.split('/').at(-1);
+  assert.equal((await request('POST',`/events/${eventId}/edit`,{cookie:org,form:{...fields,startsAt:past}})).status,422,'past start time is rejected on edit too');
+  assert.equal((await request('POST',`/events/${eventId}/edit`,{cookie:org,form:{...fields,price:'0.00'}})).status,422,'zero event price is rejected');
   assert.equal((await request('GET','/api/partner/events')).json().some(e=>e.id===eventId),false,'draft is hidden from partner API');
   assert.equal((await request('GET','/')).body.includes(fields.name),false,'draft is hidden from the storefront');
   assert.equal((await request('POST',`/events/${eventId}/publish`,{cookie:org})).status,302);

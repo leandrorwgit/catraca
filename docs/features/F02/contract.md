@@ -1,12 +1,16 @@
 # F02 — contrato de avaliação
 
 ## Ambiente
-Node.js 20+, clone do projeto, npm run up; endereço local http://localhost:3000. Seed e chave de parceiro estão no README.
+Node.js 20+, clone do projeto, `npm run up`; sessão organizador da seed.
 
-## Itens verificáveis e mapeamento
+## Itens verificáveis
 
 | Item | Verificação | Critérios PRD |
 |---|---|---|
-| F02-V01 | Data passada rejeitada; rascunho omitido; publicar torna visível; edição respeita ocupação; dono controla URL de gestão; cancelado bloqueia edição e venda. | F02-C01; F02-C02; F04-C01; F05-C02 |
+| F02-V01 | Criar evento com data passada retorna 422. Evento futuro nasce rascunho e não aparece na vitrine/API; publicar o torna visível nas duas. | F02-C01 |
+| F02-V02 | Editar data/preço/capacidade aceita data futura e lotação acima da ocupação; capacidade abaixo da ocupação e menor que 1 retorna 422. | F02-C02 |
+| F02-V03 | Organizador B não lista nem abre URL direta de evento de A; visitante e participante não veem área organizador. | F02-C02 |
+| F02-V04 | Cancelar evento publicado o remove das listagens e bloqueia edição e novas compras; transições de tickets verificadas no contrato F03/F05. | F02-C02; F05-C02 |
 
-Cross-feature: este contrato cobre os critérios de integração listados acima, incluindo os que atravessam os limites da feature.
+Cross-feature F01→F02 e F02→F04/F05 coberta por V01/V03/V04. Fluxo web/API conjunto: `tests/web_lifecycle.test.js`.
+

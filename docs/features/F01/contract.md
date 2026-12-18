@@ -1,12 +1,16 @@
 # F01 — contrato de avaliação
 
 ## Ambiente
-Node.js 20+, clone do projeto, npm run up; endereço local http://localhost:3000. Seed e chave de parceiro estão no README.
+Node.js 20+, clone limpo, `npm run up`; seed e contas no README.
 
-## Itens verificáveis e mapeamento
+## Itens verificáveis
 
 | Item | Verificação | Critérios PRD |
 |---|---|---|
-| F01-V01 | Verificar login/logout, cadastro participante, seed com os três papéis, visitante e participante bloqueados na área organizer, e acesso direto alheio sem dados. | F01-C01; F02-C02; F03-C01 |
+| F01-V01 | Inicializar duas vezes não duplica as duas contas de organizador e a conta participante. Confirmar credenciais de seed no login. | F01-C01 |
+| F01-V02 | Criar conta participante, rejeitar e-mail repetido, autenticar e sair; rota privada deixa de aceitar sessão encerrada. | F01-C01 |
+| F01-V03 | Visitante e participante recebem 403 na área organizer; organizador B recebe 404 ao abrir diretamente evento de A e a resposta não expõe dados. | F01-C01; F02-C02 |
+| F01-V04 | Compra web autenticada é vinculada ao participante logado e surge em Meus ingressos. | F03-C01 |
 
-Cross-feature: este contrato cobre os critérios de integração listados acima, incluindo os que atravessam os limites da feature.
+Cross-feature F01→F02/F03 coberta por V03/V04. O seed repetido em restart ainda precisa de teste automatizado.
+

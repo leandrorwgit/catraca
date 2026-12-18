@@ -14,9 +14,12 @@ test('API protege rotas e serializa compras sem exceder lotação', async t => {
   const call=(method,p,body,key='catraca-parceiro-dev')=>new Promise((resolve,reject)=>{const data=body?JSON.stringify(body):'';const req=http.request({hostname:'127.0.0.1',port,path:p,method,headers:{'X-Api-Key':key,'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)}},res=>{let s='';res.on('data',d=>s+=d);res.on('end',()=>resolve({status:res.statusCode,body:s?JSON.parse(s):null}));});req.on('error',reject);req.end(data);});
   let ready=false; for(let i=0;i<40;i++){try{await call('GET','/api/partner/events');ready=true;break;}catch{await new Promise(r=>setTimeout(r,50));}} assert.ok(ready,'servidor iniciou');
   assert.deepEqual(await call('GET','/api/partner/events',null,'bad'),{status:401,body:{error:'unauthorized'}});
-  const dbPath=path.join(dir,'data/db.json');const db=JSON.parse(fs.readFileSync(dbPath));const future=new Date(Date.now()+86400000).toISOString();db.events.push({id:'evt_test',ownerId:'x',name:'Teste',venue:'Sala',startsAt:future,capacity:5,priceCents:1000,published:true,cancelled:false});fs.writeFileSync(dbPath,JSON.stringify(db));
-  const results=await Promise.all(Array.from({length:30},(_,i)=>call('POST','/api/partner/events/evt_test/purchases',{buyerEmail:`u${i}@example.com`,cardNumber:'4000000000000001'})));
-  assert.equal(results.filter(x=>x.status===202).length,5);assert.equal(results.filter(x=>x.status===409).length,25);
+  const dbPath=path.join(dir,'data/db.json'),future=new Date(Date.now()+86400000).toISOString();
+  for(let round=1;round<=2;round++){
+    const db=JSON.parse(fs.readFileSync(dbPath));const eventId=`evt_test_${round}`;db.events.push({id:eventId,ownerId:'x',name:'Teste',venue:'Sala',startsAt:future,capacity:5,priceCents:1000,published:true,cancelled:false});fs.writeFileSync(dbPath,JSON.stringify(db));
+    const results=await Promise.all(Array.from({length:30},(_,i)=>call('POST',`/api/partner/events/${eventId}/purchases`,{buyerEmail:`r${round}u${i}@example.com`,cardNumber:'4000000000000001'})));
+    assert.equal(results.filter(x=>x.status===202).length,5,`round ${round}: five sales accepted`);assert.equal(results.filter(x=>x.status===409).length,25,`round ${round}: remaining requests sold out`);
+  }
 });
 
 test('gateway responde de forma assíncrona e recusa libera a vaga', async t => {

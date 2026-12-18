@@ -30,7 +30,7 @@ Chave da API: `catraca-parceiro-dev` no cabeçalho `X-Api-Key`.
 - Persistência: JSON local em `data/db.json`. As mutações de compra executam sem `await` no mesmo processo, reservando a vaga e gravando o ticket antes da resposta. O event loop serializa essas seções síncronas; em duas instâncias/processos essa garantia não vale.
 - Gateway: timers simulam resultados assíncronos. Cartões 0001/0003 aprovam; 0002/0004 e demais recusam. Padrões são 3s e 35s. Variáveis `GATEWAY_FAST_MS` e `GATEWAY_SLOW_MS` facilitam teste.
 - O cancelamento converte tickets na mesma escrita persistente; callbacks posteriores só atualizam tickets ainda pendentes.
-- Avaliação independente: pendente. Consulte `docs/DELIVERY.md`; os artefatos não alegam revisão por implementador separado.
+- Avaliações independentes por feature estão em `docs/features/*/evaluations/`; os pareceres registram evidências e pendências sem mascarar critérios não exercitados.
 
 ## API de parceiros
 
@@ -47,4 +47,9 @@ Rotas: `GET /api/partner/events`, `POST /api/partner/events/{eventId}/purchases`
 
 ## Repositório e PRs paralelos
 
-Repositório público: https://github.com/leandrorwgit/catraca. Os PRs da wave paralela ainda precisam ser criados e mergeados; nenhum link de PR é listado até existir.
+Repositório público: [leandrorwgit/catraca](https://github.com/leandrorwgit/catraca).
+
+Wave F03/F04, implementada em worktrees paralelos e mergeada:
+
+- [PR #1 — gateway e liberação de vaga (F03)](https://github.com/leandrorwgit/catraca/pull/1)
+- [PR #2 — contrato da API de parceiros (F04)](https://github.com/leandrorwgit/catraca/pull/2)

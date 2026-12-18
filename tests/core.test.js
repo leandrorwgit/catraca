@@ -1,10 +1,12 @@
-﻿const test = require('node:test');
+const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const http = require('node:http');
 const { once } = require('node:events');
+const { generateUniqueCode } = require('../ticket-code');
+const { generateUniqueTicketId } = require('../ticket-id');
 
 test('API protege rotas e serializa compras sem exceder lotação', async t => {
   const dir = fs.mkdtempSync(path.join(__dirname, '.tmp-'));
@@ -77,4 +79,27 @@ test('gateway aprova de forma assíncrona e ingresso confirmado continua ocupand
   assert.ok(confirmed,'gateway eventually confirms the ticket');
   const eventsAfter=await call('GET','/api/partner/events');
   assert.equal(eventsAfter.body[0].availableSeats,0,'confirmed ticket continues to occupy the seat');
+});
+
+test('ticket code generator retries collisions using injected generator', () => {
+  const candidates = ['DUPLICATE', 'UNIQUE'];
+  const calls = [];
+  const result = generateUniqueCode(['DUPLICATE'], () => {
+    const candidate = candidates.shift();
+    calls.push(candidate);
+    return candidate;
+  });
+  assert.equal(result, 'UNIQUE');
+  assert.deepEqual(calls, ['DUPLICATE', 'UNIQUE']);
+});
+test('ticket ID generator retries collisions using injected generator', () => {
+  const candidates = ['tkt_existing', 'tkt_fresh'];
+  const calls = [];
+  const result = generateUniqueTicketId(['tkt_existing'], () => {
+    const candidate = candidates.shift();
+    calls.push(candidate);
+    return candidate;
+  });
+  assert.equal(result, 'tkt_fresh');
+  assert.deepEqual(calls, ['tkt_existing', 'tkt_fresh']);
 });
